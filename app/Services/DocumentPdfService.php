@@ -52,18 +52,18 @@ final class DocumentPdfService
         exit;
     }
 
-    public function streamStockAvailabilityReport(array $products, string $locationName, bool $isShopStock): never
+    public function streamStockAvailabilityReport(StockAvailabilityReport $report): never
     {
         $company = (new CompanySetting())->first();
         $pdf = $this->makePdf($this->buildCompanyFooterLines($company));
         $pdf->SetTitle($this->pdfText('Rapport stock disponible'));
         $this->renderHeader($pdf, $company, 'RAPPORT STOCK', date('YmdHis'));
         $this->renderMeta($pdf, [
-            'Emplacement' => $locationName,
-            'Généré le' => date('d/m/Y H:i'),
-            'Produits listés' => (string) count($products),
+            'Emplacement' => $report->locationName,
+            'Généré le' => $report->generatedAt,
+            'Produits listés' => (string) count($report->products),
         ]);
-        $this->renderStockAvailabilityItems($pdf, $products, $isShopStock);
+        $this->renderStockAvailabilityItems($pdf, $report);
         $pdf->Output('I', 'rapport_stock_disponible_' . date('Ymd_His') . '.pdf');
         exit;
     }
@@ -263,70 +263,73 @@ final class DocumentPdfService
         $pdf->Ln(2);
     }
 
-    private function renderStockAvailabilityItems(\FPDF $pdf, array $products, bool $isShopStock): void
+    private function renderStockAvailabilityItems(\FPDF $pdf, StockAvailabilityReport $report): void
     {
-        if ($products === []) {
-            $pdf->SetFillColor(248, 250, 252);
-            $pdf->SetDrawColor(226, 232, 240);
-            $pdf->SetTextColor(...self::BRAND_DARK);
-            $pdf->SetFont('Arial', 'I', 10);
-            $pdf->Cell(0, 10, $this->pdfText('Aucun produit à afficher.'), 1, 1, 'C', true);
-            return;
-        }
-
-        $pdf->SetFont('Arial', 'B', 9);
-        $pdf->SetFillColor(...self::BRAND_BLUE);
-        $pdf->SetTextColor(255, 255, 255);
-
-        if ($isShopStock) {
-            $pdf->Cell(56, 8, $this->pdfText('Produit'), 1, 0, 'L', true);
-            $pdf->Cell(30, 8, $this->pdfText('Catégorie'), 1, 0, 'L', true);
-            $pdf->Cell(14, 8, $this->pdfText('Unité'), 1, 0, 'C', true);
-            $pdf->Cell(22, 8, $this->pdfText('Disponible'), 1, 0, 'R', true);
-            $pdf->Cell(22, 8, $this->pdfText('Stock gén.'), 1, 0, 'R', true);
-            $pdf->Cell(18, 8, $this->pdfText('Seuil min.'), 1, 0, 'R', true);
-            $pdf->Cell(24, 8, $this->pdfText('Statut'), 1, 1, 'L', true);
-        } else {
-            $pdf->Cell(62, 8, $this->pdfText('Produit'), 1, 0, 'L', true);
-            $pdf->Cell(32, 8, $this->pdfText('Catégorie'), 1, 0, 'L', true);
-            $pdf->Cell(16, 8, $this->pdfText('Unité'), 1, 0, 'C', true);
-            $pdf->Cell(26, 8, $this->pdfText('Disponible'), 1, 0, 'R', true);
-            $pdf->Cell(20, 8, $this->pdfText('Seuil min.'), 1, 0, 'R', true);
-            $pdf->Cell(30, 8, $this->pdfText('Statut'), 1, 1, 'L', true);
-        }
-
-        $pdf->SetFont('Arial', '', 8.5);
-        $pdf->SetTextColor(...self::BRAND_DARK);
+        $widths = $report->isShopStock ? [74, 22, 30, 30, 30] : [100, 26, 30, 30];
+        $this->renderStockTableHeader($pdf, $report->columns(), $widths);
         $fill = false;
 
-        foreach ($products as $product) {
-            $isLowStock = (float) $product['current_stock'] <= (float) $product['minimum_stock'];
-            $status = $isLowStock ? 'À réapprovisionner' : 'Disponible';
-            $unit = (string) ($product['unit_symbol'] ?: ($product['unit_name'] ?? ''));
-            $productName = trim((string) ($product['name'] ?? ''));
-            $sku = trim((string) ($product['sku'] ?? ''));
-            $productLabel = $sku !== '' ? $productName . ' (' . $sku . ')' : $productName;
-
-            $pdf->SetFillColor($fill ? 248 : 255, $fill ? 250 : 255, $fill ? 252 : 255);
-            if ($isShopStock) {
-                $pdf->Cell(56, 7, $this->pdfText(mb_strimwidth($productLabel, 0, 40, '...')), 1, 0, 'L', true);
-                $pdf->Cell(30, 7, $this->pdfText(mb_strimwidth((string) ($product['category_name'] ?? ''), 0, 20, '...')), 1, 0, 'L', true);
-                $pdf->Cell(14, 7, $this->pdfText(mb_strimwidth($unit, 0, 8, '...')), 1, 0, 'C', true);
-                $pdf->Cell(22, 7, number_format((float) $product['current_stock'], 2, ',', ' '), 1, 0, 'R', true);
-                $pdf->Cell(22, 7, number_format((float) ($product['central_stock'] ?? 0), 2, ',', ' '), 1, 0, 'R', true);
-                $pdf->Cell(18, 7, number_format((float) $product['minimum_stock'], 2, ',', ' '), 1, 0, 'R', true);
-                $pdf->Cell(24, 7, $this->pdfText(mb_strimwidth($status, 0, 16, '...')), 1, 1, 'L', true);
-            } else {
-                $pdf->Cell(62, 7, $this->pdfText(mb_strimwidth($productLabel, 0, 44, '...')), 1, 0, 'L', true);
-                $pdf->Cell(32, 7, $this->pdfText(mb_strimwidth((string) ($product['category_name'] ?? ''), 0, 22, '...')), 1, 0, 'L', true);
-                $pdf->Cell(16, 7, $this->pdfText(mb_strimwidth($unit, 0, 10, '...')), 1, 0, 'C', true);
-                $pdf->Cell(26, 7, number_format((float) $product['current_stock'], 2, ',', ' '), 1, 0, 'R', true);
-                $pdf->Cell(20, 7, number_format((float) $product['minimum_stock'], 2, ',', ' '), 1, 0, 'R', true);
-                $pdf->Cell(30, 7, $this->pdfText(mb_strimwidth($status, 0, 20, '...')), 1, 1, 'L', true);
+        foreach ($report->rows() as $row) {
+            $pdf->SetFont('Arial', '', 9);
+            $values = array_values($row);
+            $lines = [];
+            foreach ($values as $index => $value) {
+                $text = is_float($value) ? number_format($value, 2, ',', ' ') : $value;
+                $lines[] = $this->wrapStockCell($pdf, $this->pdfText($text), $widths[$index] - 2);
             }
+            $height = max(array_map('count', $lines)) * 5 + 2;
+            if ($pdf->GetY() + $height > $pdf->GetPageHeight() - 30) {
+                $pdf->AddPage();
+                $this->renderStockTableHeader($pdf, $report->columns(), $widths);
+                $pdf->SetFont('Arial', '', 9);
+            }
+
+            $pdf->SetTextColor(...self::BRAND_DARK);
+            $pdf->SetFillColor($fill ? 248 : 255, $fill ? 250 : 255, $fill ? 252 : 255);
+            $x = 12;
+            $y = $pdf->GetY();
+            foreach ($lines as $index => $cellLines) {
+                $pdf->Rect($x, $y, $widths[$index], $height, 'DF');
+                $pdf->SetXY($x, $y + 1);
+                $pdf->MultiCell($widths[$index], 5, implode("\n", $cellLines), 0, $index >= 2 ? 'R' : 'L');
+                $x += $widths[$index];
+            }
+            $pdf->SetXY(12, $y + $height);
 
             $fill = !$fill;
         }
+
+        if ($report->products === []) {
+            $pdf->SetTextColor(...self::BRAND_DARK);
+            $pdf->SetFont('Arial', 'I', 10);
+            $pdf->Cell(0, 10, $this->pdfText('Aucun produit à afficher.'), 1, 1, 'C');
+        }
+    }
+
+    private function renderStockTableHeader(\FPDF $pdf, array $columns, array $widths): void
+    {
+        $pdf->SetFont('Arial', 'B', 9);
+        $pdf->SetFillColor(...self::BRAND_BLUE);
+        $pdf->SetTextColor(255, 255, 255);
+        $labels = array_values($columns);
+        foreach ($labels as $index => $label) {
+            $pdf->Cell($widths[$index], 8, $this->pdfText($label), 1, $index === count($labels) - 1 ? 1 : 0, $index >= 2 ? 'R' : 'L', true);
+        }
+    }
+
+    private function wrapStockCell(\FPDF $pdf, string $text, float $width): array
+    {
+        $lines = [];
+        $line = '';
+        foreach (str_split(str_replace(["\r", "\n"], ' ', $text)) as $character) {
+            if ($line !== '' && $pdf->GetStringWidth($line . $character) > $width) {
+                $lines[] = $line;
+                $line = '';
+            }
+            $line .= $character;
+        }
+        $lines[] = $line;
+        return $lines;
     }
 
     private function pdfText(?string $text): string

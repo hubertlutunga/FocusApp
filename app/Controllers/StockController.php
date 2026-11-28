@@ -13,6 +13,8 @@ use App\Models\Shop;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
 use App\Services\DocumentPdfService;
+use App\Services\StockAvailabilityReport;
+use App\Services\StockExcelService;
 use Throwable;
 
 final class StockController extends Controller
@@ -177,14 +179,25 @@ final class StockController extends Controller
 
     public function pdf(): void
     {
+        (new DocumentPdfService())->streamStockAvailabilityReport($this->stockReport());
+    }
+
+    public function excel(): void
+    {
+        (new StockExcelService())->stream($this->stockReport());
+    }
+
+    private function stockReport(): StockAvailabilityReport
+    {
         $shopId = $this->currentShopId();
         $isShopStock = $shopId !== null;
         $currentShopName = (string) (Auth::user()['shop_name'] ?? '');
 
-        (new DocumentPdfService())->streamStockAvailabilityReport(
+        return new StockAvailabilityReport(
             (new Product())->allForStock($shopId),
             $isShopStock ? ($currentShopName !== '' ? $currentShopName : 'Extension') : 'Stock général',
-            $isShopStock
+            $isShopStock,
+            date('d/m/Y H:i')
         );
     }
 

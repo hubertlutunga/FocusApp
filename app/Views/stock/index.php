@@ -15,6 +15,9 @@ $pendingReceptionCount = stock_pending_receptions_count();
         <a href="<?= e(url('/stock/pdf')); ?>" target="_blank" class="btn btn-outline-secondary">
             <i class="bi bi-file-earmark-pdf me-1"></i> Rapport PDF
         </a>
+        <a href="<?= e(url('/stock/excel')); ?>" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i> Rapport Excel
+        </a>
         <a href="<?= e(url('/stock/transfers')); ?>" class="btn btn-outline-secondary">
             <i class="bi bi-bell me-1"></i> Réceptions
             <?php if ($pendingReceptionCount > 0): ?>
