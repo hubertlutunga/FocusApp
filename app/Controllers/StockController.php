@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\Shop;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
+use App\Services\DocumentPdfService;
 use Throwable;
 
 final class StockController extends Controller
@@ -172,6 +173,19 @@ final class StockController extends Controller
             'canManageCentral' => $canManageCentral,
             'currentShopName' => (string) (Auth::user()['shop_name'] ?? ''),
         ]);
+    }
+
+    public function pdf(): void
+    {
+        $shopId = $this->currentShopId();
+        $isShopStock = $shopId !== null;
+        $currentShopName = (string) (Auth::user()['shop_name'] ?? '');
+
+        (new DocumentPdfService())->streamStockAvailabilityReport(
+            (new Product())->allForStock($shopId),
+            $isShopStock ? ($currentShopName !== '' ? $currentShopName : 'Extension') : 'Stock général',
+            $isShopStock
+        );
     }
 
     public function receiveTransfer(): void

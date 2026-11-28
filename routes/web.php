@@ -94,6 +94,7 @@ $router->post('/services/update', [ServiceController::class, 'update'], [AdminMi
 $router->post('/services/delete', [ServiceController::class, 'delete'], [AdminMiddleware::class]);
 
 $router->get('/stock', [StockController::class, 'index'], [StockManagerMiddleware::class]);
+$router->get('/stock/pdf', [StockController::class, 'pdf'], [StockManagerMiddleware::class]);
 $router->post('/stock/adjust', [StockController::class, 'adjust'], [StockManagerMiddleware::class]);
 $router->post('/stock/transfer', [StockController::class, 'transfer'], [StockManagerMiddleware::class]);
 $router->post('/stock/return', [StockController::class, 'returnStock'], [AuthMiddleware::class]);

@@ -1,12 +1,17 @@
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h3 class="h5 mb-1">Catalogue produits</h3>
                     <p class="text-muted mb-0">Consommables informatiques et équipements stockés.</p>
                 </div>
-                <a href="<?= e(url('/products/create')); ?>" class="btn btn-primary">Nouveau produit</a>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="<?= e(url('/stock/pdf')); ?>" target="_blank" class="btn btn-outline-secondary">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Rapport PDF
+                    </a>
+                    <a href="<?= e(url('/products/create')); ?>" class="btn btn-primary">Nouveau produit</a>
+                </div>
             </div>
             <div class="card-body px-4 pb-4">
                 <div class="table-responsive">

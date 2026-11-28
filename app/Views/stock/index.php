@@ -12,6 +12,9 @@ $pendingReceptionCount = stock_pending_receptions_count();
         <p class="text-muted mb-0"><?= $isShopStock ? 'Stock disponible dans ' . e($currentShopName ?: 'votre boutique') . '.' : 'Consultez le stock central et transférez des produits vers les boutiques.'; ?></p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <a href="<?= e(url('/stock/pdf')); ?>" target="_blank" class="btn btn-outline-secondary">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Rapport PDF
+        </a>
         <a href="<?= e(url('/stock/transfers')); ?>" class="btn btn-outline-secondary">
             <i class="bi bi-bell me-1"></i> Réceptions
             <?php if ($pendingReceptionCount > 0): ?>
