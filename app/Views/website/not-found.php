@@ -1,0 +1,1 @@
+<section class="page-intro shell"><div class="eyebrow"><span class="eyebrow-dot"></span> Erreur 404</div><h1>Cette page est<br><em>introuvable.</em></h1><p>La page demandée n’existe pas ou a changé d’adresse.</p><a class="button button-blue" href="<?= e(url('/site')); ?>">Retour à l’accueil <span aria-hidden="true">↗</span></a></section>

@@ -17,7 +17,7 @@ $matchesGroup = static function (array $paths) use ($currentPath): bool {
     return false;
 };
 
-$adminPaths = ['/users', '/users/create', '/users/edit', '/shops', '/shops/create', '/shops/edit', '/settings/company', '/activity-logs'];
+$adminPaths = ['/users', '/users/create', '/users/edit', '/shops', '/shops/create', '/shops/edit', '/settings/company', '/activity-logs', '/website-admin/projects', '/website-admin/project'];
 $referencePaths = ['/clients', '/clients/create', '/clients/edit', '/suppliers', '/suppliers/create', '/suppliers/edit', '/categories', '/categories/create', '/categories/edit', '/units', '/units/create', '/units/edit'];
 $stockPaths = ['/products', '/products/create', '/products/edit', '/services', '/services/create', '/services/edit', '/stock', '/procurements', '/procurements/create', '/procurements/show'];
 $commercialPaths = ['/quotes', '/quotes/create', '/quotes/show', '/invoices', '/invoices/create', '/invoices/show', '/payments', '/payments/create', '/products/catalog'];
@@ -67,6 +67,7 @@ $canAccessStock = user_can_access_stock_management();
                     <a class="nav-link <?= is_active_path(['/shops','/shops/create','/shops/edit']); ?>" href="<?= e(url('/shops')); ?>"><i class="bi bi-shop"></i><span>Boutiques</span></a>
                     <a class="nav-link <?= is_active_path(['/settings/company']); ?>" href="<?= e(url('/settings/company')); ?>"><i class="bi bi-building-gear"></i><span>Infos entreprise</span></a>
                     <a class="nav-link <?= is_active_path(['/activity-logs']); ?>" href="<?= e(url('/activity-logs')); ?>"><i class="bi bi-journal-text"></i><span>Journal d’activité</span></a>
+                    <?php if (getenv('FOCUS_WEBSITE_PREVIEW') === '1'): ?><a class="nav-link <?= is_active_path(['/website-admin/projects','/website-admin/project']); ?>" href="<?= e(url('/website-admin/projects')); ?>"><i class="bi bi-inbox"></i><span>Demandes du site</span></a><?php endif; ?>
                 </div>
             </div>
         </div>
