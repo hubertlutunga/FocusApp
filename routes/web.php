@@ -32,9 +32,11 @@ use App\Middleware\GuestMiddleware;
 use App\Middleware\StockManagerMiddleware;
 use App\Middleware\WebsitePreviewMiddleware;
 
-$publicHost = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
-$showPublicHome = getenv('FOCUS_WEBSITE_PREVIEW') === '1' && getenv('FOCUS_WEBSITE_HOME') === '1' && in_array($publicHost, ['focusgroup.cd', 'www.focusgroup.cd'], true);
-$router->get('/', $showPublicHome ? [WebsiteController::class, 'home'] : [DashboardController::class, 'index'], $showPublicHome ? [] : [AuthMiddleware::class]);
+if (defined('FOCUS_PUBLIC_ENTRY')) {
+    $router->get('/', [WebsiteController::class, 'home'], [WebsitePreviewMiddleware::class]);
+} else {
+    $router->get('/', [DashboardController::class, 'index'], [AuthMiddleware::class]);
+}
 $router->get('/site', [WebsiteController::class, 'home'], [WebsitePreviewMiddleware::class]);
 $router->get('/site/services', [WebsiteController::class, 'services'], [WebsitePreviewMiddleware::class]);
 $router->get('/site/realisations', [WebsiteController::class, 'projects'], [WebsitePreviewMiddleware::class]);
@@ -43,6 +45,9 @@ $router->get('/site/a-propos', [WebsiteController::class, 'about'], [WebsitePrev
 $router->get('/site/contact', [WebsiteController::class, 'contact'], [WebsitePreviewMiddleware::class]);
 $router->get('/site/projet', [WebsiteProjectController::class, 'form'], [WebsitePreviewMiddleware::class]);
 $router->post('/site/projet', [WebsiteProjectController::class, 'store'], [WebsitePreviewMiddleware::class]);
+if (defined('FOCUS_PUBLIC_ENTRY')) {
+    return;
+}
 $router->get('/website-admin/projects', [WebsiteProjectController::class, 'adminIndex'], [AdminMiddleware::class, WebsitePreviewMiddleware::class]);
 $router->get('/website-admin/project', [WebsiteProjectController::class, 'adminShow'], [AdminMiddleware::class, WebsitePreviewMiddleware::class]);
 $router->post('/website-admin/project/status', [WebsiteProjectController::class, 'adminUpdate'], [AdminMiddleware::class, WebsitePreviewMiddleware::class]);

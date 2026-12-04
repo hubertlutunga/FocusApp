@@ -1,5 +1,6 @@
 deployment:
   tasks:
+    - test ! -L /home/focuszez/public_html/index.php && (test ! -e /home/focuszez/public_html/index.php || /usr/bin/grep -Fq FOCUS_GROUP_PUBLIC_ENTRY /home/focuszez/public_html/index.php) || (echo "Deploiement interrompu - index.php racine existant non gere" >&2; exit 1)
     - export DEPLOYPATH=/home/focuszez/public_html/app/
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/mkdir -p ${DEPLOYPATH}storage/cache
@@ -12,3 +13,4 @@ deployment:
     - /bin/cp -ru routes $DEPLOYPATH
     - /bin/cp -u *.php $DEPLOYPATH
     - /bin/cp -u .htaccess $DEPLOYPATH
+    - /bin/cp deployment/site-root/index.php /home/focuszez/public_html/index.php

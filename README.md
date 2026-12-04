@@ -17,20 +17,32 @@ des charges PDF mentionné dans le prompt n'était pas présent dans le dépôt.
 
 Pour un aperçu isolé uniquement, exécuter la migration
 `database/migrations/20261204_website_projects.sql` sur une base de test, puis
-configurer `FOCUS_WEBSITE_PREVIEW=1`. Le site est accessible sur `/index.php/site`
-et les demandes de projet via l'administration ERP (rôle administrateur). Les
-demandes sont enregistrées, mais **aucune notification email n'est envoyée**.
-Ne pas activer cet aperçu sur un serveur public.
+configurer `FOCUS_WEBSITE_PREVIEW=1` pour les deux entrées PHP. Dans une
+installation où la racine web contient `index.php` et l'application se trouve
+dans `app/`, le site est accessible à `/` et l'ERP à `/app/`. Dans le dépôt,
+sans cette installation, le site reste accessible sur `/index.php/site`.
+Les demandes de projet sont consultables dans l'administration ERP (rôle
+administrateur), mais **aucune notification email n'est envoyée**. Ne pas
+activer cet aperçu sur un serveur public.
 
 Pour tester les pièces jointes, définir `FOCUS_PRIVATE_UPLOAD_DIR` vers un
 répertoire existant et accessible en écriture, situé hors de la racine web.
-Sans cette configuration, les demandes avec fichier sont refusées. Activer
-`FOCUS_WEBSITE_HOME=1` en plus de l'aperçu remplace l'accueil ERP uniquement
-pour les hôtes `focusgroup.cd` et `www.focusgroup.cd` ; ne pas l'activer avant
-la fin du développement et de la recette. Préserver les DNS et MX existants.
+Sans cette configuration, les demandes avec fichier sont refusées. Préserver
+les DNS et MX existants.
 
-Les contrôles locaux s'exécutent avec `php tests/website_project_test.php` et
-`php tests/stock_report_test.php`.
+Le déploiement cPanel place l'ERP dans `/home/focuszez/public_html/app/` et
+installe l'entrée publique à `/home/focuszez/public_html/index.php`. Il refuse
+de remplacer un `index.php` existant qui n'est pas marqué comme entrée Focus
+Group. Il ne modifie pas le `.htaccess` de la racine : avant déploiement,
+vérifier la configuration existante, la priorité de `index.php` sur les autres
+fichiers d'index, et la prise en charge des URL `/index.php/site/...`. Sauvegarder
+la racine avant toute modification manuelle. L'ERP et le site partagent le code,
+la base et l'authentification ; le site ne doit être activé qu'après finalisation
+et recette.
+
+Les contrôles locaux s'exécutent avec `php tests/website_routing_test.php public`,
+`php tests/website_routing_test.php erp`, `php tests/website_project_test.php`
+et `php tests/stock_report_test.php`.
 
 To prepare production:
 
