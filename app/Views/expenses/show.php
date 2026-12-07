@@ -24,7 +24,9 @@
 
                 <div class="d-flex gap-2 mt-4">
                     <a href="<?= e(url('/expenses')); ?>" class="btn btn-outline-secondary">Retour</a>
-                    <a href="<?= e(url('/expenses/edit?id=' . (int) $expense['id'])); ?>" class="btn btn-outline-primary">Modifier</a>
+                    <?php if ((int) ($expense['is_payroll'] ?? 0) !== 1): ?>
+                        <a href="<?= e(url('/expenses/edit?id=' . (int) $expense['id'])); ?>" class="btn btn-outline-primary">Modifier</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

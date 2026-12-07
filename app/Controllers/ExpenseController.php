@@ -155,6 +155,11 @@ final class ExpenseController extends Controller
             $this->redirect('/expenses');
         }
 
+        if ((int) ($expense['is_payroll'] ?? 0) === 1) {
+            Session::flash('alert', ['icon' => 'warning', 'title' => 'Modification impossible', 'text' => 'Les dépenses de paie sont gérées par le module RH.']);
+            $this->redirect('/expenses/show?id=' . $id);
+        }
+
         $this->render('expenses.form', [
             'pageTitle' => 'Modifier une dépense',
             'expense' => $expense,

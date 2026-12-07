@@ -65,7 +65,7 @@ final class Report extends Model
 
     public function recentExpenses(int $limit = 10): array
     {
-        $statement = $this->db->prepare('SELECT e.expense_number, e.expense_date, e.description, e.amount, ec.name AS category_name FROM expenses e INNER JOIN expense_categories ec ON ec.id = e.expense_category_id WHERE e.deleted_at IS NULL ORDER BY e.id DESC LIMIT :limit');
+        $statement = $this->db->prepare('SELECT e.expense_number, e.expense_date, e.description, e.amount, ec.name AS category_name FROM expenses e INNER JOIN expense_categories ec ON ec.id = e.expense_category_id WHERE e.deleted_at IS NULL' . (new Expense())->visibleExpenseFilter('e') . ' ORDER BY e.id DESC LIMIT :limit');
         $statement->bindValue(':limit', $limit, \PDO::PARAM_INT);
         $statement->execute();
         return $statement->fetchAll();

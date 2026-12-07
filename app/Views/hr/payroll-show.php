@@ -1,0 +1,20 @@
+<?php
+$statusLabels = ['draft' => 'Brouillon', 'validated' => 'Validé', 'paid' => 'Payé'];
+?>
+<div class="page-hero"><div><h1 class="h3">Bulletin de paie #<?= e((string) $payroll['id']) ?></h1><p class="text-muted"><?= e($payroll['employee_name']) ?> · <?= e(substr($payroll['period'], 0, 7)) ?></p></div><div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="<?= e(url('/hr')) ?>">Retour</a><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="<?= e(url('/hr/payroll/pdf?id=' . (int) $payroll['id'])) ?>">Bulletin PDF</a></div></div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body">
+<dl class="row"><dt class="col-sm-3">Matricule</dt><dd class="col-sm-9"><?= e($payroll['employee_number']) ?></dd><dt class="col-sm-3">Fonction</dt><dd class="col-sm-9"><?= e($payroll['job_title']) ?></dd><dt class="col-sm-3">Statut</dt><dd class="col-sm-9"><?= e($statusLabels[$payroll['status']] ?? $payroll['status']) ?></dd><dt class="col-sm-3">Salaire de base</dt><dd class="col-sm-9"><?= e($payroll['base_salary']) ?> USD</dd></dl>
+<div class="table-responsive"><table class="table"><thead><tr><th>Élément</th><th>Type</th><th class="text-end">Montant USD</th></tr></thead><tbody>
+<?php foreach ($items as $item): ?><tr><td><?= e($item['label']) ?></td><td><?= $item['kind'] === 'bonus' ? 'Prime' : 'Retenue' ?></td><td class="text-end"><?= e($item['amount']) ?></td></tr><?php endforeach; ?>
+<?php if (!$items): ?><tr><td colspan="3" class="text-muted">Aucune prime ni retenue.</td></tr><?php endif; ?>
+</tbody></table></div>
+<p>Primes : <?= e($payroll['bonus_total']) ?> USD · Retenues : <?= e($payroll['deduction_total']) ?> USD</p><p class="h5">Net à payer : <?= e($payroll['net_salary']) ?> USD</p>
+<?php if ($payroll['status'] === 'paid'): ?><p class="text-success mb-0">Payé le <?= e($payroll['paid_at']) ?> — <?= e(payment_method_label($payroll['payment_method'])) ?>. Dépense #<?= e((string) $payroll['expense_id']) ?>.</p><?php endif; ?>
+</div></div>
+<?php if ($payroll['status'] === 'draft'): ?>
+<div class="d-flex flex-wrap gap-2"><form method="post" action="<?= e(url('/hr/payroll/validate')) ?>" onsubmit="return confirm('Valider ce bulletin ?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= e((string) $payroll['id']) ?>"><button class="btn btn-primary">Valider le bulletin</button></form>
+<form method="post" action="<?= e(url('/hr/payroll/delete')) ?>" onsubmit="return confirm('Supprimer ce brouillon ? Vous pourrez en recréer un.')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= e((string) $payroll['id']) ?>"><button class="btn btn-outline-danger">Supprimer le brouillon</button></form></div>
+<?php elseif ($payroll['status'] === 'validated'): ?>
+<div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h5">Paiement intégral</h2><p class="text-muted">Le paiement crée automatiquement une dépense ERP confidentielle.</p><form method="post" action="<?= e(url('/hr/payroll/pay')) ?>" class="row g-3" onsubmit="return confirm('Confirmer le paiement intégral ?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= e((string) $payroll['id']) ?>"><div class="col-md-4"><label class="form-label">Date</label><input class="form-control" type="date" name="payment_date" value="<?= e(date('Y-m-d')) ?>" required></div><div class="col-md-4"><label class="form-label">Mode</label><select class="form-select" name="method"><option value="cash">Espèces</option><option value="bank_transfer">Virement</option><option value="mobile_money">Mobile money</option><option value="card">Carte</option><option value="cheque">Chèque</option><option value="other">Autre</option></select></div><div class="col-md-4 d-flex align-items-end"><button class="btn btn-success">Enregistrer le paiement</button></div></form></div></div>
+<form class="mt-3" method="post" action="<?= e(url('/hr/payroll/reopen')) ?>" onsubmit="return confirm('Remettre ce bulletin en brouillon ?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= e((string) $payroll['id']) ?>"><button class="btn btn-outline-secondary">Remettre en brouillon</button></form>
+<?php endif; ?>

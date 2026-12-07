@@ -7,6 +7,39 @@ Keep that file only on the server and out of Git.
 
 The stock report Excel export requires the PHP ZIP extension (`ZipArchive`).
 
+## Ressources humaines et paie
+
+Le module RH est réservé aux administrateurs de l'ERP. Avant déploiement,
+effectuer une sauvegarde et vérifier sur une copie de la base que le suivi des
+dépenses et règlements est déjà présent (migration
+`database/migrations/20260411_expense_credit.sql`, ou schéma récent).
+Appliquer **une seule fois** `database/migrations/20261207_human_resources.sql`
+sur la base ERP cible, avant d'ouvrir le module. Ne pas exécuter
+`database/schema.sql` en production : il supprime les tables existantes.
+La migration n'est pas appliquée automatiquement par le déploiement cPanel.
+
+La paie est mensuelle en USD. Les primes et retenues sont saisies manuellement ;
+aucune cotisation, impôt, règle de congé ni conformité légale RDC n'est calculé
+automatiquement. Faire contrôler les montants et bulletins par un professionnel
+compétent avant utilisation. Un seul bulletin par agent et par mois est admis.
+Un brouillon peut être supprimé puis recréé ; un bulletin validé non payé peut
+être remis en brouillon. Un bulletin payé n'est ni modifiable ni annulable dans
+ce module : tout correctif exige une procédure comptable séparée.
+
+Le paiement intégral d'un bulletin validé crée une dépense et un règlement ERP
+dans la même transaction. Les détails individuels de paie et les dépenses liées
+sont masqués aux non-administrateurs ; les totaux comptables les incluent
+toujours et peuvent permettre des déductions indirectes. Les avances, prêts et
+remboursements sont uniquement suivis à titre administratif : ils ne créent pas
+d'écriture comptable et ne sont pas déduits automatiquement de la paie.
+Il n'y a pas de paiement partiel ni de gestion documentaire des contrats.
+
+Les tests `tests/human_resources_test.php` nécessitent un serveur MySQL **isolé**,
+un schéma jetable nommé `focus_hr_test`, le schéma ERP récent et la migration RH.
+Définir `HR_TEST_DATABASE=focus_hr_test` et `HR_TEST_SOCKET` vers le socket du
+serveur de test avant exécution. Ces tests écrivent dans la base et y créent un
+trigger temporaire : ne jamais les lancer sur une base partagée ou de production.
+
 ## Site Focus Group — aperçu en développement
 
 Le site intégré est **incomplet et ne doit pas être publié en production** : le

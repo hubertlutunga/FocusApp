@@ -24,7 +24,7 @@ $monthlyExpenses = array_reduce($expenses, static function ($carry, $expense) us
             <div class="card-body d-flex align-items-center gap-3">
                 <span class="metric-icon primary"><i class="bi bi-receipt"></i></span>
                 <div>
-                    <div class="muted-label">Total des dépenses</div>
+                    <div class="muted-label">Total des dépenses affichées</div>
                     <div class="h4 mb-0 text-amount"><?= e(number_format($totalExpenses, 2, ',', ' ')) ?></div>
                 </div>
             </div>
@@ -35,7 +35,7 @@ $monthlyExpenses = array_reduce($expenses, static function ($carry, $expense) us
             <div class="card-body d-flex align-items-center gap-3">
                 <span class="metric-icon warning"><i class="bi bi-calendar-month"></i></span>
                 <div>
-                    <div class="muted-label">Ce mois-ci</div>
+                    <div class="muted-label">Affichées ce mois-ci</div>
                     <div class="h4 mb-0 text-amount"><?= e(number_format($monthlyExpenses, 2, ',', ' ')) ?></div>
                 </div>
             </div>
@@ -46,7 +46,7 @@ $monthlyExpenses = array_reduce($expenses, static function ($carry, $expense) us
             <div class="card-body d-flex align-items-center gap-3">
                 <span class="metric-icon danger"><i class="bi bi-hourglass-split"></i></span>
                 <div>
-                    <div class="muted-label">Dettes en cours</div>
+                    <div class="muted-label">Dettes affichées</div>
                     <div class="h4 mb-0 text-amount"><?= e(number_format($outstandingExpenses, 2, ',', ' ')) ?></div>
                 </div>
             </div>
@@ -112,6 +112,7 @@ $monthlyExpenses = array_reduce($expenses, static function ($carry, $expense) us
                                 <td>
                                     <div class="table-actions">
                                         <a href="<?= e(url('/expenses/show?id=' . (int) $expense['id'])) ?>" class="btn btn-sm btn-outline-primary table-action-btn">Voir</a>
+                                        <?php if ((int) ($expense['is_payroll'] ?? 0) !== 1): ?>
                                         <a href="<?= e(url('/expenses/edit?id=' . (int) $expense['id'])) ?>" class="btn btn-sm btn-outline-primary table-action-btn">Modifier</a>
                                         <?php if (user_is_admin()): ?>
                                             <form action="<?= e(url('/expenses/delete')) ?>" method="POST" onsubmit="return confirm('Archiver cette dépense ?');">
@@ -119,6 +120,7 @@ $monthlyExpenses = array_reduce($expenses, static function ($carry, $expense) us
                                                 <input type="hidden" name="id" value="<?= e((string) $expense['id']) ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger table-action-btn">Archiver</button>
                                             </form>
+                                        <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </td>

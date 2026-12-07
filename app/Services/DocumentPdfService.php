@@ -68,6 +68,48 @@ final class DocumentPdfService
         exit;
     }
 
+    public function streamPayroll(array $payroll, array $items): never
+    {
+        $company = (new CompanySetting())->first();
+        $pdf = $this->makePdf($this->buildCompanyFooterLines($company));
+        $pdf->SetTitle($this->pdfText('Bulletin de paie'));
+        $this->renderHeader($pdf, $company, 'BULLETIN DE PAIE', (string) $payroll['id']);
+        $statuses = ['draft' => 'Brouillon', 'validated' => 'Validé', 'paid' => 'Payé'];
+        $meta = [
+            'Période' => substr($payroll['period'], 0, 7),
+            'Matricule' => $payroll['employee_number'],
+            'Agent' => $payroll['employee_name'],
+            'Fonction' => $payroll['job_title'],
+            'Statut' => $statuses[$payroll['status']] ?? $payroll['status'],
+            'Salaire de base' => $payroll['base_salary'] . ' USD',
+        ];
+        if ($payroll['paid_at']) {
+            $meta['Payé le'] = $payroll['paid_at'];
+            $meta['Mode'] = payment_method_label($payroll['payment_method']);
+        }
+        $this->renderMeta($pdf, $meta);
+        $pdf->SetTextColor(...self::BRAND_DARK);
+        $pdf->SetFont('Arial', 'B', 11);
+        $pdf->Cell(0, 8, $this->pdfText('Primes et retenues'), 0, 1);
+        $pdf->SetFont('Arial', '', 10);
+        if (!$items) {
+            $pdf->Cell(0, 7, $this->pdfText('Aucune prime ni retenue.'), 0, 1);
+        }
+        foreach ($items as $item) {
+            $pdf->MultiCell(0, 6, $this->pdfText(($item['kind'] === 'bonus' ? 'Prime : ' : 'Retenue : ') . $item['label'] . ' — ' . $item['amount'] . ' USD'), 1);
+        }
+        $pdf->Ln(4);
+        $this->renderMeta($pdf, [
+            'Total primes' => $payroll['bonus_total'] . ' USD',
+            'Total retenues' => $payroll['deduction_total'] . ' USD',
+            'Net à payer' => $payroll['net_salary'] . ' USD',
+        ]);
+        $pdf->SetFont('Arial', 'I', 9);
+        $pdf->MultiCell(0, 5, $this->pdfText('Primes et retenues saisies manuellement ; aucun calcul fiscal ou social automatique.'));
+        $pdf->Output('I', 'bulletin_paie_' . (int) $payroll['id'] . '.pdf');
+        exit;
+    }
+
     private function makePdf(array $footerLines): \FPDF
     {
         require_once base_path('pages/pdf/fpdf.php');

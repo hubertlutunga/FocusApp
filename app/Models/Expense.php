@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Model;
+use App\Core\Auth;
 use RuntimeException;
 use Throwable;
 
 final class Expense extends Model
 {
+    private ?bool $payrollSupported = null;
+
     public function all(): array
     {
         $sql = 'SELECT e.*, ec.name AS category_name, s.company_name AS supplier_name, u.full_name AS user_name
@@ -17,7 +20,7 @@ final class Expense extends Model
                 INNER JOIN expense_categories ec ON ec.id = e.expense_category_id
                 LEFT JOIN suppliers s ON s.id = e.supplier_id
                 INNER JOIN users u ON u.id = e.created_by
-                WHERE e.deleted_at IS NULL
+                WHERE e.deleted_at IS NULL' . $this->visibleExpenseFilter('e') . '
                 ORDER BY e.id DESC';
 
         $rows = $this->db->query($sql)->fetchAll();
@@ -32,7 +35,7 @@ final class Expense extends Model
                 INNER JOIN expense_categories ec ON ec.id = e.expense_category_id
                 LEFT JOIN suppliers s ON s.id = e.supplier_id
                 INNER JOIN users u ON u.id = e.created_by
-                WHERE e.id = :id AND e.deleted_at IS NULL
+                WHERE e.id = :id AND e.deleted_at IS NULL' . $this->visibleExpenseFilter('e') . '
                 LIMIT 1';
         $statement = $this->db->prepare($sql);
         $statement->execute(['id' => $id]);
@@ -115,6 +118,7 @@ final class Expense extends Model
 
     public function updateExpense(int $id, array $data): void
     {
+        $this->assertNotPayroll($id);
         if ($this->supportsCreditTracking()) {
             $paidStatement = $this->db->prepare('SELECT COALESCE(SUM(amount), 0) FROM expense_payments WHERE expense_id = :expense_id AND deleted_at IS NULL');
             $paidStatement->execute(['expense_id' => $id]);
@@ -143,6 +147,7 @@ final class Expense extends Model
 
     public function softDelete(int $id): void
     {
+        $this->assertNotPayroll($id);
         $statement = $this->db->prepare('UPDATE expenses SET deleted_at = NOW(), updated_at = NOW() WHERE id = :id AND deleted_at IS NULL');
         $statement->execute(['id' => $id]);
     }
@@ -194,6 +199,34 @@ final class Expense extends Model
         $paymentsTableStatement = $this->db->query("SHOW TABLES LIKE 'expense_payments'");
 
         return (bool) $columnStatement->fetch() && (bool) $paymentsTableStatement->fetch();
+    }
+
+    public function visibleExpenseFilter(string $alias): string
+    {
+        if (Auth::hasRole('administrateur') || !$this->supportsPayroll()) {
+            return '';
+        }
+        return ' AND ' . $alias . '.is_payroll = 0';
+    }
+
+    private function supportsPayroll(): bool
+    {
+        if ($this->payrollSupported === null) {
+            $this->payrollSupported = (bool) $this->db->query("SHOW COLUMNS FROM expenses LIKE 'is_payroll'")->fetch();
+        }
+        return $this->payrollSupported;
+    }
+
+    private function assertNotPayroll(int $id): void
+    {
+        if (!$this->supportsPayroll()) {
+            return;
+        }
+        $statement = $this->db->prepare('SELECT is_payroll FROM expenses WHERE id = :id AND deleted_at IS NULL');
+        $statement->execute(['id' => $id]);
+        if ((int) $statement->fetchColumn() === 1) {
+            throw new RuntimeException('Les dépenses de paie ne peuvent pas être modifiées ou archivées depuis les dépenses.');
+        }
     }
 
     private function normalizeExpenseRow(array $row): array

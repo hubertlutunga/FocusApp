@@ -42,6 +42,10 @@ final class ExpensePayment extends Model
                 throw new RuntimeException('Dépense introuvable pour règlement.');
             }
 
+            if ((int) ($expense['is_payroll'] ?? 0) === 1) {
+                throw new RuntimeException('Le règlement d’une dépense de paie est géré par le module RH.');
+            }
+
             if (in_array($expense['payment_status'], ['paid'], true) || (float) $expense['balance_due'] <= 0) {
                 throw new RuntimeException('Cette dette est déjà soldée.');
             }
