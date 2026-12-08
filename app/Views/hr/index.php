@@ -3,7 +3,7 @@ $statusLabels = ['draft' => 'Brouillon', 'validated' => 'Validé', 'paid' => 'Pa
 $absenceLabels = ['pending' => 'En attente', 'approved' => 'Approuvé', 'rejected' => 'Refusé'];
 $activeCount = count(array_filter($employees, static fn (array $employee): bool => (int) $employee['is_active'] === 1));
 ?>
-<div class="page-hero"><div><h1 class="h3">Ressources humaines</h1><p class="text-muted">Agents, paie et suivi administratif — réservé aux administrateurs.</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="<?= e(url('/hr/employee')) ?>">Nouvel agent</a><a class="btn btn-primary" href="<?= e(url('/hr/payroll/create')) ?>">Préparer un bulletin</a></div></div>
+<div class="page-hero"><div><p class="text-muted">Agents, paie et suivi administratif — réservé aux administrateurs.</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="<?= e(url('/hr/employee')) ?>">Nouvel agent</a><a class="btn btn-primary" href="<?= e(url('/hr/payroll/create')) ?>">Préparer un bulletin</a></div></div>
 <div class="alert alert-warning">Paie mensuelle en USD : primes, retenues, congés, avances et remboursements sont suivis manuellement. Aucun calcul légal ou fiscal automatique n’est effectué.</div>
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="muted-label">Agents actifs</div><div class="h4"><?= e((string) $activeCount) ?></div></div></div></div>
